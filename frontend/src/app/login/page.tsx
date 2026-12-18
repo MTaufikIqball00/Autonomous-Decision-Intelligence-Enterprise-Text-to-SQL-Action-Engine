@@ -79,23 +79,30 @@ export default function LoginPage() {
               Seeded RBAC Demo Identities (Local Dev Environment)
             </div>
             <div className="space-y-2">
-              {DEMO_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.email}
-                  type="button"
-                  onClick={() => {
-                    setEmail(acc.email);
-                    setPassword(acc.pw);
-                  }}
-                  className="w-full text-left p-2.5 rounded-lg bg-slate-800/80 hover:bg-slate-800 border border-slate-700 transition-colors cursor-pointer"
-                >
-                  <div className="flex items-center justify-between text-xs font-semibold text-white">
-                    <span>{acc.label}</span>
-                    <span className="font-mono-tabular text-sky-300">{acc.email}</span>
-                  </div>
-                  <div className="text-[11px] text-slate-400 mt-0.5">{acc.scope}</div>
-                </button>
-              ))}
+              {DEMO_ACCOUNTS.map((acc) => {
+                const isSelected = email === acc.email;
+                return (
+                  <button
+                    key={acc.email}
+                    type="button"
+                    onClick={() => {
+                      setEmail(acc.email);
+                      setPassword(acc.pw);
+                    }}
+                    className={`w-full text-left p-2.5 rounded-lg border transition-colors cursor-pointer ${
+                      isSelected
+                        ? "bg-sky-500/15 border-sky-400/60"
+                        : "bg-slate-800/80 hover:bg-slate-800 border-slate-700"
+                    }`}
+                  >
+                    <div className="flex items-center justify-between text-xs font-semibold text-white">
+                      <span>{acc.label}</span>
+                      <span className="font-mono-tabular text-sky-300">{acc.email}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-400 mt-0.5">{acc.scope}</div>
+                  </button>
+                );
+              })}
             </div>
           </div>
         </div>
