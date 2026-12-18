@@ -126,9 +126,13 @@ export default function OverviewPage() {
               <KpiStatCard
                 label="Active SQL Planner"
                 value={data.active_provider_type}
-                subtext={data.active_provider_model}
-                badge={`${data.saved_query_count} saved · ${data.dashboard_count} dash`}
-                tone="amber"
+                subtext={`${data.active_provider_model} · ${data.active_action_rules ?? 0} monitor rule(s)`}
+                badge={
+                  (data.pending_action_proposals ?? 0) > 0
+                    ? `${data.pending_action_proposals} pending HITL`
+                    : `${data.saved_query_count} saved · ${data.dashboard_count} dash`
+                }
+                tone={(data.pending_action_proposals ?? 0) > 0 ? "amber" : "slate"}
                 icon={<ShieldAlert className="h-4 w-4 text-amber-600" />}
               />
             </div>
