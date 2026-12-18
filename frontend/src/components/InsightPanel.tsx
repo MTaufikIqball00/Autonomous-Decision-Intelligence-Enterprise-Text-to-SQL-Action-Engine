@@ -2,6 +2,7 @@
 
 import React from "react";
 import { BookmarkPlus, CheckCircle2, Info, LayoutGrid, Lightbulb, MessageSquarePlus, ShieldAlert } from "lucide-react";
+import { CopyButton } from "@/components/CopyButton";
 import type { InsightReport } from "@/lib/types";
 
 export function InsightPanel({
@@ -34,6 +35,18 @@ export function InsightPanel({
         </div>
 
         <div className="flex flex-wrap gap-2">
+          <CopyButton
+            text={[
+              `Query ID: ${insight.source_query_id}`,
+              "Observations:",
+              ...insight.observations.map((o) => `- ${o}`),
+              ...(insight.interpretations.length
+                ? ["Interpretations:", ...insight.interpretations.map((i) => `- ${i}`)]
+                : []),
+            ].join("\n")}
+            label="Copy Insights"
+            copiedLabel="Copied"
+          />
           {onSaveQuery && (
             <button
               type="button"
