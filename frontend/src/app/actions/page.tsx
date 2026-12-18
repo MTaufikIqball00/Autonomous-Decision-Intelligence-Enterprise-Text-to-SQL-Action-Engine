@@ -25,6 +25,7 @@ export default function ActionCenterPage() {
   const [connectors, setConnectors] = useState<ActionConnectorDto[]>([]);
   const [rules, setRules] = useState<ActionRuleDto[]>([]);
   const [proposals, setProposals] = useState<ActionProposalDto[]>([]);
+  const [proposalFilter, setProposalFilter] = useState<string>("all");
   const [executions, setExecutions] = useState<ActionExecutionDto[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
@@ -209,27 +210,48 @@ export default function ActionCenterPage() {
 
         {/* Action Proposals (Human-in-the-Loop Queue) */}
         <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
-          <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+          <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <ShieldAlert className="h-4 w-4 text-amber-600" />
               <h2 className="text-sm font-semibold text-slate-900">
                 Action Proposals Queue — Human-in-the-Loop ({proposals.length})
               </h2>
             </div>
-            <span className="text-[11px] text-slate-500">
-              {isOperator
-                ? "Operator permissions active (Approve / Reject / Execute)"
-                : "Read/Propose mode (Administrator or Data Engineer required to Approve/Execute)"}
-            </span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {(["all", "pending", "approved", "executed", "rejected", "failed"] as const).map(
+                (st) => {
+                  const cnt =
+                    st === "all"
+                      ? proposals.length
+                      : proposals.filter((p) => p.status === st).length;
+                  return (
+                    <button
+                      key={st}
+                      type="button"
+                      onClick={() => setProposalFilter(st)}
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium border capitalize cursor-pointer ${
+                        proposalFilter === st
+                          ? "bg-sky-600 text-white border-sky-600"
+                          : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      {st} ({cnt})
+                    </button>
+                  );
+                }
+              )}
+            </div>
           </div>
 
-          {proposals.length === 0 ? (
+          {proposals.filter((p) => proposalFilter === "all" || p.status === proposalFilter).length === 0 ? (
             <div className="p-6 text-sm text-slate-500 text-center">
-              No action proposals yet. Evaluate a monitoring rule below or propose an action from the NL-to-SQL Workspace.
+              No action proposals match filter &ldquo;{proposalFilter}&rdquo;. Evaluate a monitoring rule below or propose an action from the NL-to-SQL Workspace.
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
-              {proposals.map((p) => (
+              {proposals
+                .filter((p) => proposalFilter === "all" || p.status === proposalFilter)
+                .map((p) => (
                 <div key={p.id} className="p-4 space-y-2.5">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="space-y-1">
