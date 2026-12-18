@@ -347,6 +347,31 @@ export default function ActionCenterPage() {
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
+                      onClick={() =>
+                        api
+                          .toggleActionRule(r.id, !r.is_active)
+                          .then((updated) => {
+                            setRules((prev) =>
+                              prev.map((item) => (item.id === updated.id ? updated : item))
+                            );
+                            setStatusMsg(
+                              `Rule "${updated.name}" is now ${updated.is_active ? "active" : "paused"}.`
+                            );
+                          })
+                          .catch((err) =>
+                            setError(err instanceof Error ? err.message : "Toggle failed")
+                          )
+                      }
+                      className={`px-2.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer ${
+                        r.is_active
+                          ? "bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100"
+                          : "bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100"
+                      }`}
+                    >
+                      {r.is_active ? "Pause" : "Resume"}
+                    </button>
+                    <button
+                      type="button"
                       disabled={busyId === r.id}
                       onClick={() => handleEvaluateRule(r.id)}
                       className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 cursor-pointer"
