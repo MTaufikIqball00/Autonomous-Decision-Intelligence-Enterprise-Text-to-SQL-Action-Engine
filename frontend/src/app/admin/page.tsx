@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { CheckCircle2, Cpu, Database, FileText, ShieldCheck } from "lucide-react";
+import { CheckCircle2, Cpu, Database, Download, FileText, ShieldCheck } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { api, getStoredUser } from "@/lib/api";
 import type {
@@ -220,6 +220,35 @@ export default function AdminGovernancePage() {
       );
     });
   }, [audits, auditSearch, auditDecision, auditEvent]);
+
+  function handleExportAuditCsv() {
+    const escapeCell = (raw: string) => {
+      const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
+      return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
+    };
+    const header = "timestamp,user_email,event_type,resource_type,resource_id,decision,details";
+    const lines = filteredAudits.map((a) =>
+      [
+        a.created_at,
+        a.user_email,
+        a.event_type,
+        a.resource_type,
+        a.resource_id,
+        a.decision,
+        JSON.stringify(a.details),
+      ]
+        .map((v) => escapeCell(String(v ?? "")))
+        .join(",")
+    );
+    const csv = [header, ...lines].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `dta_audit_logs_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
 
   return (
     <AppShell
@@ -579,6 +608,14 @@ export default function AdminGovernancePage() {
                   <option value="denied">denied</option>
                   <option value="rejected">rejected</option>
                 </select>
+                <button
+                  type="button"
+                  onClick={handleExportAuditCsv}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 bg-white text-slate-700 hover:bg-slate-100 cursor-pointer"
+                >
+                  <Download className="h-3.5 w-3.5" />
+                  Export CSV
+                </button>
               </div>
             </div>
             <div className="overflow-x-auto max-h-96">
