@@ -381,6 +381,28 @@ export default function QueryWorkspacePage() {
             </div>
           </form>
 
+          {/* Multi-turn session timeline chips */}
+          {turnHistory.length > 0 && (
+            <div className="space-y-1.5">
+              <div className="text-[11px] font-medium text-sky-700">
+                Active Multi-Turn Session Context ({turnHistory.length} prior turn{turnHistory.length === 1 ? "" : "s"}):
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {turnHistory.map((turn, idx) => (
+                  <button
+                    key={`${turn.question}-${idx}`}
+                    type="button"
+                    onClick={() => setQuestion(turn.question)}
+                    className="px-2.5 py-1 rounded-full text-[11px] bg-sky-50 text-sky-900 border border-sky-200 hover:bg-sky-100 cursor-pointer truncate max-w-xs"
+                    title={turn.sql}
+                  >
+                    #{idx + 1}: {turn.question}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Schema-Grounded Example Chips */}
           {examples.length > 0 && (
             <div className="space-y-1.5">
