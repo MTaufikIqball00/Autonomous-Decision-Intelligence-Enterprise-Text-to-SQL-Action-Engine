@@ -333,8 +333,17 @@ export default function ActionCenterPage() {
             {rules.map((r) => (
               <div key={r.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="space-y-1 max-w-3xl">
-                  <div className="text-sm font-semibold text-slate-900">
-                    {r.name}{" "}
+                  <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900">
+                    <span>{r.name}</span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase ${
+                        r.is_active
+                          ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                          : "bg-slate-100 text-slate-500 border border-slate-200"
+                      }`}
+                    >
+                      {r.is_active ? "ACTIVE" : "PAUSED"}
+                    </span>
                     <span className="text-xs font-mono-tabular text-sky-700">
                       ({r.metric_column} {r.comparator} {r.threshold_value} · every {r.schedule_interval_secs}s)
                     </span>
