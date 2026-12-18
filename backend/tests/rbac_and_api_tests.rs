@@ -567,4 +567,50 @@ async fn rbac_credential_protection_saved_artifacts_and_audit_logs_enforced() {
         .await
         .unwrap();
     assert_eq!(non_admin_put.status(), StatusCode::FORBIDDEN);
+
+    // 12. Security headers middleware, /health telemetry, and /queries/history/{id}
+    let health_resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/api/v1/health")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(health_resp.status(), StatusCode::OK);
+    assert_eq!(
+        health_resp
+            .headers()
+            .get(header::X_CONTENT_TYPE_OPTIONS)
+            .and_then(|v| v.to_str().ok()),
+        Some("nosniff")
+    );
+    assert_eq!(
+        health_resp
+            .headers()
+            .get(header::X_FRAME_OPTIONS)
+            .and_then(|v| v.to_str().ok()),
+        Some("DENY")
+    );
+    let health_json: Value = serde_json::from_slice(
+        &health_resp.into_body().collect().await.unwrap().to_bytes(),
+    )
+    .unwrap();
+    assert!(health_json["uptime_secs"].is_u64());
+    assert!(health_json["cached_analytics_pools"].is_u64());
+
+    let detail_resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri(format!("/api/v1/queries/history/{manual_qid}"))
+                .header(header::AUTHORIZATION, format!("Bearer {analyst_tok}"))
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(detail_resp.status(), StatusCode::OK);
 }
