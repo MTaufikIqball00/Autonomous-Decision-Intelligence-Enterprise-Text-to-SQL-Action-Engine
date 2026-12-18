@@ -126,6 +126,21 @@ export function SqlPreviewPanel({
                   {validationReport.referenced_functions.join(", ") || "None"}
                 </span>
               </div>
+              {validationReport.referenced_columns.length > 0 && (
+                <div>
+                  <span className="text-slate-500">Columns:</span>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {validationReport.referenced_columns.slice(0, 12).map((col) => (
+                      <span
+                        key={col}
+                        className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono-tabular text-[10px] text-slate-700"
+                      >
+                        {col}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
               {appliedFilters.length > 0 && (
                 <div>
                   <span className="text-slate-500">Applied Filters:</span>
