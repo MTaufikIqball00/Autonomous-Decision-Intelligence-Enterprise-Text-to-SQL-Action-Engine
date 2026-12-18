@@ -27,7 +27,8 @@ export function SecurityStateBadge({
       <div
         role="status"
         aria-live="polite"
-        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200"
+        title="Query is currently undergoing AST validation and read-only execution"
+        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200 animate-pulse"
       >
         <Loader2 className="h-3.5 w-3.5 animate-spin" />
         <span>Validation Pending / Execution Running</span>
