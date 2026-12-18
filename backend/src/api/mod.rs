@@ -13,7 +13,10 @@ pub mod schema;
 pub mod semantics;
 
 use axum::{
-    http::{header, Method},
+    extract::Request,
+    http::{header, HeaderValue, Method},
+    middleware::{self, Next},
+    response::Response,
     routing::{delete, get, post, put},
     Router,
 };
@@ -45,6 +48,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/queries/validate", post(queries::validate_sql_preview))
         .route("/queries/execute-validated", post(queries::execute_validated_sql))
         .route("/queries/history", get(queries::list_history))
+        .route("/queries/history/{id}", get(queries::get_history_detail))
         .route("/queries/export", post(queries::export_csv))
         .route("/schema", get(schema::get_schema))
         .route("/schema/refresh", post(schema::refresh_schema))
@@ -107,6 +111,7 @@ pub fn build_router(state: AppState) -> Router {
             post(actions::evaluate_rule),
         )
         .route("/actions/rules/{id}", delete(actions::delete_rule))
+        .route("/actions/rules/{id}/toggle", put(actions::toggle_rule))
         .route(
             "/actions/proposals",
             get(actions::list_proposals).post(actions::create_proposal),
@@ -127,8 +132,24 @@ pub fn build_router(state: AppState) -> Router {
 
     Router::new()
         .nest("/api/v1", api_v1)
+        .layer(middleware::from_fn(security_headers))
         .layer(RequestBodyLimitLayer::new(1024 * 1024))
         .layer(TraceLayer::new_for_http())
         .layer(cors)
         .with_state(state)
+}
+
+async fn security_headers(req: Request, next: Next) -> Response {
+    let mut resp = next.run(req).await;
+    let headers = resp.headers_mut();
+    headers.insert(
+        header::X_CONTENT_TYPE_OPTIONS,
+        HeaderValue::from_static("nosniff"),
+    );
+    headers.insert(header::X_FRAME_OPTIONS, HeaderValue::from_static("DENY"));
+    headers.insert(
+        header::REFERRER_POLICY,
+        HeaderValue::from_static("strict-origin-when-cross-origin"),
+    );
+    resp
 }
