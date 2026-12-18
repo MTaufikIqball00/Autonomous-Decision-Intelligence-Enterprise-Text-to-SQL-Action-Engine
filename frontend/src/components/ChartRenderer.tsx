@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { BarChart3 } from "lucide-react";
+import { CopyButton } from "@/components/CopyButton";
 import {
   Area,
   AreaChart,
@@ -219,23 +220,30 @@ export function ChartRenderer({
         )}
 
         {/* Mandatory Chart Provenance Footer */}
-        <div className="mt-4 pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] text-slate-500">
-          <div>
-            <span className="font-semibold text-slate-700">Query ID:</span>{" "}
-            <span className="font-mono-tabular">{chartSpec.provenance.query_id.slice(0, 8)}…</span>
+        <div className="mt-4 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 text-[11px] text-slate-500 flex-1">
+            <div>
+              <span className="font-semibold text-slate-700">Query ID:</span>{" "}
+              <span className="font-mono-tabular">{chartSpec.provenance.query_id.slice(0, 8)}…</span>
+            </div>
+            <div>
+              <span className="font-semibold text-slate-700">Aggregation:</span>{" "}
+              {chartSpec.provenance.aggregation_method}
+            </div>
+            <div>
+              <span className="font-semibold text-slate-700">Time Range:</span>{" "}
+              {chartSpec.provenance.time_range}
+            </div>
+            <div>
+              <span className="font-semibold text-slate-700">Units / Columns:</span>{" "}
+              {chartSpec.provenance.units} ({chartSpec.provenance.source_columns.join(", ")})
+            </div>
           </div>
-          <div>
-            <span className="font-semibold text-slate-700">Aggregation:</span>{" "}
-            {chartSpec.provenance.aggregation_method}
-          </div>
-          <div>
-            <span className="font-semibold text-slate-700">Time Range:</span>{" "}
-            {chartSpec.provenance.time_range}
-          </div>
-          <div>
-            <span className="font-semibold text-slate-700">Units / Columns:</span>{" "}
-            {chartSpec.provenance.units} ({chartSpec.provenance.source_columns.join(", ")})
-          </div>
+          <CopyButton
+            text={`Query ID: ${chartSpec.provenance.query_id} | Aggregation: ${chartSpec.provenance.aggregation_method} | Time Range: ${chartSpec.provenance.time_range} | Units: ${chartSpec.provenance.units} | Columns: ${chartSpec.provenance.source_columns.join(", ")}`}
+            label="Provenance"
+            copiedLabel="Copied"
+          />
         </div>
       </div>
     </div>
