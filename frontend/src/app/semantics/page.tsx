@@ -1,16 +1,31 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
-import { BookOpen, Plus } from "lucide-react";
+import React, { useEffect, useMemo, useState } from "react";
+import { BookOpen, Plus, Search } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { CopyButton } from "@/components/CopyButton";
 import { api, getStoredUser } from "@/lib/api";
 import type { SemanticMetric, UserProfile } from "@/lib/types";
 
 export default function SemanticCatalogPage() {
   const [user, setUser] = useState<UserProfile | null>(null);
   const [metrics, setMetrics] = useState<SemanticMetric[]>([]);
+  const [search, setSearch] = useState("");
   const [showAllVersions, setShowAllVersions] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const filteredMetrics = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return metrics;
+    return metrics.filter(
+      (m) =>
+        m.display_name.toLowerCase().includes(q) ||
+        m.metric_key.toLowerCase().includes(q) ||
+        m.definition.toLowerCase().includes(q) ||
+        m.sql_formula.toLowerCase().includes(q) ||
+        m.source_table.toLowerCase().includes(q)
+    );
+  }, [metrics, search]);
 
   const [metricKey, setMetricKey] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -75,25 +90,37 @@ export default function SemanticCatalogPage() {
           </div>
         )}
 
-        <div className="flex items-center justify-between">
-          <div className="text-xs text-slate-600">
-            Showing {metrics.length} semantic definition(s)
-          </div>
-          <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+        <div className="bg-white rounded-xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 flex-1 min-w-[220px]">
+            <Search className="h-4 w-4 text-slate-400" />
             <input
-              type="checkbox"
-              checked={showAllVersions}
-              onChange={(e) => {
-                setShowAllVersions(e.target.checked);
-                load(e.target.checked);
-              }}
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search metric name, key, table, or SQL formula..."
+              className="w-full text-sm focus:outline-none"
             />
-            Show Historical Versions
-          </label>
+          </div>
+          <div className="flex items-center gap-4">
+            <div className="text-xs text-slate-600">
+              Showing {filteredMetrics.length} / {metrics.length} definition(s)
+            </div>
+            <label className="inline-flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={showAllVersions}
+                onChange={(e) => {
+                  setShowAllVersions(e.target.checked);
+                  load(e.target.checked);
+                }}
+              />
+              Show Historical Versions
+            </label>
+          </div>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {metrics.map((m) => (
+          {filteredMetrics.map((m) => (
             <div key={m.id} className="bg-white rounded-xl border border-slate-200 p-4 space-y-2.5">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -105,15 +132,18 @@ export default function SemanticCatalogPage() {
                     </div>
                   </div>
                 </div>
-                <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                    m.is_active
-                      ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
-                      : "bg-slate-100 text-slate-500"
-                  }`}
-                >
-                  {m.is_active ? "ACTIVE" : "SUPERSEDED"}
-                </span>
+                <div className="flex items-center gap-1.5">
+                  <CopyButton text={m.sql_formula} label="Formula" copiedLabel="Copied" />
+                  <span
+                    className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${
+                      m.is_active
+                        ? "bg-emerald-50 text-emerald-800 border border-emerald-200"
+                        : "bg-slate-100 text-slate-500"
+                    }`}
+                  >
+                    {m.is_active ? "ACTIVE" : "SUPERSEDED"}
+                  </span>
+                </div>
               </div>
               <p className="text-xs text-slate-700">{m.definition}</p>
               <div className="p-2 rounded bg-slate-950 text-sky-200 text-[11px] font-mono-tabular">
