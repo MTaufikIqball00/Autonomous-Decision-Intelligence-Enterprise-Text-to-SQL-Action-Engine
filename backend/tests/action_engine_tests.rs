@@ -313,6 +313,27 @@ async fn action_engine_monitoring_hil_approval_idempotency_and_rbac_work() {
     assert_eq!(duplicate_exec.status(), StatusCode::BAD_REQUEST);
     assert_eq!(mock_state.calls.load(Ordering::SeqCst), 1);
 
+    // 8. Pause/resume monitoring rule via PUT /actions/rules/{id}/toggle
+    let pause_resp = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("PUT")
+                .uri(format!("/api/v1/actions/rules/{rule_id}/toggle"))
+                .header(header::AUTHORIZATION, format!("Bearer {admin_tok}"))
+                .header(header::CONTENT_TYPE, "application/json")
+                .body(Body::from(json!({ "is_active": false }).to_string()))
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(pause_resp.status(), StatusCode::OK);
+    let paused_json: Value = serde_json::from_slice(
+        &pause_resp.into_body().collect().await.unwrap().to_bytes(),
+    )
+    .unwrap();
+    assert_eq!(paused_json["is_active"], false);
+
     // Clean up rule & connector (leave proposal/execution audit trail intact or delete rule)
     let _ = app
         .clone()
