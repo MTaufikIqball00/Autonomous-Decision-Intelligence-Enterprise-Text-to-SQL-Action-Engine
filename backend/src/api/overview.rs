@@ -36,6 +36,8 @@ pub struct OverviewResponse {
     pub rejected_query_count: i64,
     pub saved_query_count: i64,
     pub dashboard_count: i64,
+    pub pending_action_proposals: i64,
+    pub active_action_rules: i64,
     pub active_provider_type: String,
     pub active_provider_model: String,
     pub recent_queries: Vec<RecentExecutionSummary>,
@@ -97,6 +99,22 @@ pub async fn get_overview(
             .await
             .unwrap_or(0);
 
+    let pending_action_proposals: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM action_proposals WHERE tenant_id = $1 AND status = 'pending'",
+    )
+    .bind(user.tenant_id)
+    .fetch_one(&state.app_pool)
+    .await
+    .unwrap_or(0);
+
+    let active_action_rules: i64 = sqlx::query_scalar(
+        "SELECT COUNT(*) FROM action_rules WHERE tenant_id = $1 AND is_active = TRUE",
+    )
+    .bind(user.tenant_id)
+    .fetch_one(&state.app_pool)
+    .await
+    .unwrap_or(0);
+
     let provider_cfg = load_active_provider_config(&state, user.tenant_id).await?;
 
     let rows = sqlx::query(
@@ -137,6 +155,8 @@ pub async fn get_overview(
         rejected_query_count,
         saved_query_count,
         dashboard_count,
+        pending_action_proposals,
+        active_action_rules,
         active_provider_type: provider_cfg.provider_type,
         active_provider_model: provider_cfg.model_name,
         recent_queries,
