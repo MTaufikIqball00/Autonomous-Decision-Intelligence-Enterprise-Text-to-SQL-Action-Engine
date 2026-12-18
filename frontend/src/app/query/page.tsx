@@ -32,6 +32,8 @@ export default function QueryWorkspacePage() {
   const [question, setQuestion] = useState("");
   const [examples, setExamples] = useState<string[]>([]);
   const [clarifyMode, setClarifyMode] = useState(true);
+  const [rowLimit, setRowLimit] = useState<number>(250);
+  const [resultTab, setResultTab] = useState<"all" | "chart" | "table" | "sql" | "insights">("all");
   const [loading, setLoading] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -99,6 +101,7 @@ export default function QueryWorkspacePage() {
         connection_id: connectionId || undefined,
         preferred_metric: preferredMetric,
         clarify_ambiguity: clarifyMode,
+        requested_row_limit: rowLimit,
         session_id: sessionId || undefined,
         conversation_history: turnHistory.slice(-4),
       });
@@ -326,6 +329,17 @@ export default function QueryWorkspacePage() {
                     ))}
                   </select>
                 )}
+                  <select
+                    aria-label="Query row limit"
+                    value={rowLimit}
+                    onChange={(e) => setRowLimit(Number(e.target.value))}
+                    className="px-2 py-1 rounded-md border border-slate-300 text-xs bg-white text-slate-700 font-mono-tabular"
+                  >
+                    <option value={50}>Limit 50</option>
+                    <option value={100}>Limit 100</option>
+                    <option value={250}>Limit 250</option>
+                    <option value={500}>Limit 500</option>
+                  </select>
                 <label className="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer">
                   <input
                     type="checkbox"
@@ -573,22 +587,55 @@ export default function QueryWorkspacePage() {
               </div>
             )}
 
+            {/* Result View Tabs */}
+            <div
+              role="tablist"
+              aria-label="Query Output View"
+              className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-2"
+            >
+              {(
+                [
+                  { id: "all", label: "All Sections" },
+                  { id: "chart", label: "Chart" },
+                  { id: "table", label: `Table (${result.rows.length})` },
+                  { id: "sql", label: "SQL & AST" },
+                  { id: "insights", label: "Insights" },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={resultTab === tab.id}
+                  onClick={() => setResultTab(tab.id)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                    resultTab === tab.id
+                      ? "bg-sky-600 text-white"
+                      : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
             {/* SQL Preview & AST Validation */}
-            {(result.generated_sql || result.error_message) && (
-              <SqlPreviewPanel
-                generatedSql={result.generated_sql}
-                validatedSql={result.validated_sql}
-                explanation={result.explanation}
-                assumptions={result.assumptions}
-                appliedFilters={result.applied_filters}
-                validationReport={result.validation_report}
-                correctionAttempts={result.correction_attempts}
-                errorMessage={result.error_message}
-              />
-            )}
+            {(resultTab === "all" || resultTab === "sql") &&
+              (result.generated_sql || result.error_message) && (
+                <SqlPreviewPanel
+                  generatedSql={result.generated_sql}
+                  validatedSql={result.validated_sql}
+                  explanation={result.explanation}
+                  assumptions={result.assumptions}
+                  appliedFilters={result.applied_filters}
+                  validationReport={result.validation_report}
+                  correctionAttempts={result.correction_attempts}
+                  errorMessage={result.error_message}
+                />
+              )}
 
             {/* Verified Insights */}
-            {result.insight_report && (
+            {(resultTab === "all" || resultTab === "insights") && result.insight_report && (
               <InsightPanel
                 insight={result.insight_report}
                 onSaveQuery={handleSaveQuery}
@@ -676,7 +723,7 @@ export default function QueryWorkspacePage() {
             )}
 
             {/* Chart Visualization */}
-            {result.chart_spec && (
+            {(resultTab === "all" || resultTab === "chart") && result.chart_spec && (
               <ChartRenderer
                 chartSpec={result.chart_spec}
                 columns={result.columns}
@@ -685,7 +732,7 @@ export default function QueryWorkspacePage() {
             )}
 
             {/* Result Table */}
-            {result.result_summary && (
+            {(resultTab === "all" || resultTab === "table") && result.result_summary && (
               <ResultTable
                 columns={result.columns}
                 rows={result.rows}
