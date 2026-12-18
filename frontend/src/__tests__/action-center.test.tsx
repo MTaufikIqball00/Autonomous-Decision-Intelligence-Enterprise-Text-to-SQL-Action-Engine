@@ -94,7 +94,7 @@ describe("ActionCenterPage", () => {
       expect(screen.getByText(/11111111-2222-3333-4444-555555555555/i)).toBeInTheDocument();
     });
 
-    fireEvent.click(screen.getByRole("button", { name: /Approve/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Approve$/i }));
 
     await waitFor(() => {
       expect(approveSpy).toHaveBeenCalledWith("prop-1", expect.objectContaining({ connector_id: "conn-1" }));
