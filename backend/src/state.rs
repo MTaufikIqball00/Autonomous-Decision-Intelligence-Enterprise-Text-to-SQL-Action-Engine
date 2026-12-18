@@ -91,6 +91,7 @@ pub struct AppState {
     pub cipher: SecretCipher,
     pub analytics_pools: Arc<RwLock<HashMap<Uuid, CachedPool>>>,
     pub rate_limiter: SlidingWindowRateLimiter,
+    pub started_at: Instant,
 }
 
 impl AppState {
@@ -107,7 +108,12 @@ impl AppState {
             cipher,
             analytics_pools: Arc::new(RwLock::new(HashMap::new())),
             rate_limiter: SlidingWindowRateLimiter::new(),
+            started_at: Instant::now(),
         }
+    }
+
+    pub fn uptime_secs(&self) -> u64 {
+        self.started_at.elapsed().as_secs()
     }
 
     /// Returns a cached PostgreSQL adapter for the target connection, creating and caching
