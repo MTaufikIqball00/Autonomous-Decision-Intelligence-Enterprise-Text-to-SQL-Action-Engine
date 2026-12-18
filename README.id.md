@@ -21,7 +21,9 @@
    - `data_to_action_app`: Metadata aplikasi (`users`, `rbac_policies`, `db_connections`, `schema_snapshots`, `manual_relationships`, `semantic_metrics`, `query_executions`, `saved_queries`, `dashboards`, `llm_providers`, `audit_logs`, `action_connectors`, `action_rules`, `action_proposals`, `action_executions`).
 4. **Autonomous Action Engine (Human-in-the-Loop)**:
    - Scheduler Tokio (`spawn_action_scheduler`) mengevaluasi rule secara read-only dan membuka proposal `pending` dengan bukti `source_query_id`.
-   - Persetujuan (`approve`/`reject`) dan eksekusi (`execute`) dibatasi hanya untuk peran `Administrator` dan `DataEngineer`, dengan secret konektor terenkripsi AES-256-GCM, `idempotency_key`, dan retry terbatas.
+   - Persetujuan (`approve`/`reject`), eksekusi (`execute`), dan **Pause/Resume** aturan monitor (`PUT /api/v1/actions/rules/{id}/toggle`) dibatasi hanya untuk peran `Administrator` dan `DataEngineer`, dengan secret konektor terenkripsi AES-256-GCM, `idempotency_key`, dan retry terbatas.
+5. **Pengalaman UI v2 & Kesiapan Deploy Hybrid**:
+   - Dilengkapi Command Palette (`Ctrl+K`), `ResultTable` dengan sorting/filter/paginasi/salin JSON & Markdown, tabbed view di `/query`, filter status proposal di `/actions`, ekspor CSV log audit di `/admin`, serta `backend/Dockerfile`, `docker-compose.yml`, dan rewrite opsional `BACKEND_PROXY_URL` di Next.js.
 
 ---
 

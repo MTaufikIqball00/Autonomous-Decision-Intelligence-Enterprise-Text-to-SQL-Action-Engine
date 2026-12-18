@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: dta-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_ADMIN_PASSWORD:-demo_postgres_admin_2026}
+    ports:
+      - "127.0.0.1:5439:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: dta-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DTA_PG_HOST: postgres
+      DTA_PG_PORT: 5432
+      DTA_PG_SSL_MODE: disable
+      DTA_APP_DATABASE: ${DTA_APP_DATABASE:-data_to_action_app}
+      DTA_APP_DB_USER: ${DTA_APP_DB_USER:-dta_app_user}
+      DTA_APP_DB_PASSWORD: ${DTA_APP_DB_PASSWORD:?Set DTA_APP_DB_PASSWORD in .env}
+      DTA_ANALYTICS_DATABASE: ${DTA_ANALYTICS_DATABASE:-data_to_action_analytics}
+      DTA_READONLY_DB_USER: ${DTA_READONLY_DB_USER:-dta_readonly}
+      DTA_READONLY_DB_PASSWORD: ${DTA_READONLY_DB_PASSWORD:?Set DTA_READONLY_DB_PASSWORD in .env}
+      DTA_BACKEND_HOST: 0.0.0.0
+      DTA_BACKEND_PORT: 8420
+      DTA_FRONTEND_ORIGIN: ${DTA_FRONTEND_ORIGIN:-http://127.0.0.1:3420}
+      DTA_COOKIE_SECURE: ${DTA_COOKIE_SECURE:-false}
+      DTA_JWT_SECRET: ${DTA_JWT_SECRET:?Set DTA_JWT_SECRET in .env}
+      DTA_MASTER_KEY: ${DTA_MASTER_KEY:?Set DTA_MASTER_KEY in .env}
+      DTA_ALLOWED_SCHEMAS: ${DTA_ALLOWED_SCHEMAS:-analytics,finance}
+    ports:
+      - "8420:8420"

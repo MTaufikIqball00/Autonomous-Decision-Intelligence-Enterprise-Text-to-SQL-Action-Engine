@@ -3,19 +3,69 @@
 :root {
   --bg-canvas: #f8fafc;
   --surface-card: #ffffff;
+  --surface-elevated: #f1f5f9;
   --border-subtle: #e2e8f0;
   --text-primary: #0f172a;
   --text-secondary: #475569;
   --accent-primary: #0284c7;
+  --accent-glow: rgba(2, 132, 199, 0.14);
+}
+
+html.dark {
+  --bg-canvas: #0b1120;
+  --surface-card: #111827;
+  --surface-elevated: #1e293b;
+  --border-subtle: #1f2937;
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --accent-primary: #38bdf8;
+  --accent-glow: rgba(56, 189, 248, 0.16);
 }
 
 body {
   background-color: var(--bg-canvas);
   color: var(--text-primary);
   font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 .font-mono-tabular {
   font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
   font-variant-numeric: tabular-nums;
+}
+
+.surface-card {
+  background-color: var(--surface-card);
+  border-color: var(--border-subtle);
+}
+
+.bg-grid-subtle {
+  background-image: radial-gradient(rgba(148, 163, 184, 0.2) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Custom subtle scrollbars for data tables and code blocks */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.4);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(100, 116, 139, 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

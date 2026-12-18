@@ -31,6 +31,11 @@ Dibangun dengan backend **Rust (`axum`, `tokio`, `sqlx`, `sqlparser`)**, **Postg
    - **Konteks Percakapan Multi-Turn**: `/api/v1/queries/ask` dan workspace `/query` mendukung `session_id` + `conversation_history` untuk pertanyaan lanjutan seperti *"by region"*.
    - **Generalisasi Skema & Rentang Waktu**: Menghilangkan asumsi tahun statis pada `analytics.rs`, `linker.rs`, dan `local_deterministic.rs`, serta mendukung agregasi dinamis berbasis metadata tabel/kolom terizinkan.
    - **CI/CD GitHub Actions**: Workflow otomatis pada [.github/workflows/ci.yml](.github/workflows/ci.yml) untuk `cargo clippy --all-targets -- -D warnings`, `cargo test`, `tsc --noEmit`, `vitest`, dan `next build`.
+5. **Peningkatan UI/UX v2 & Kesiapan Deploy Hybrid (Docker + Vercel)**:
+   - **Command Palette (`Ctrl+K`) & Theme Toggle**: Navigasi cepat lintas halaman workspace dengan keyboard shortcut, serta preferensi tema kanvas yang tersimpan.
+   - **Tabel & Grafik Interaktif**: `ResultTable` kini mendukung pengurutan kolom (*sorting*), pencarian baris instan, paginasi (`10/25/50/100`), serta salin ke JSON & Markdown; `ChartRenderer` mendukung pilihan tinggi grafik (*Compact/Standard/Expanded*) dan tombol salin provenance.
+   - **Workspace & Governance Polish**: Tab hasil terpisah (*All / Chart / Table / SQL / Insights*), kontrol batas baris dinamis, filter status proposal di Action Center + tombol **Pause/Resume** aturan monitor (`PUT /api/v1/actions/rules/{id}/toggle`), serta ekspor CSV log audit aman di `/admin`.
+   - **Security Headers & Deployment Hybrid**: Middleware header keamanan (`X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`), telemetri `uptime_secs` pada `/api/v1/health`, dukungan `PORT`/`DTA_COOKIE_SECURE`/`BACKEND_PROXY_URL`, serta `backend/Dockerfile` dan `docker-compose.yml`.
 
 ---
 

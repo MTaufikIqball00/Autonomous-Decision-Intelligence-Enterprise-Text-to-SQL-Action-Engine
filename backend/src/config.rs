@@ -24,6 +24,7 @@ pub struct AppConfig {
     pub self_correction_max_retries: u32,
     pub login_rate_limit_per_min: u32,
     pub query_rate_limit_per_min: u32,
+    pub cookie_secure: bool,
     pub openai_api_key: Option<String>,
     pub openai_model: Option<String>,
     pub openai_base_url: String,
@@ -54,12 +55,14 @@ impl AppConfig {
         let readonly_db_password = env_required("DTA_READONLY_DB_PASSWORD")?;
 
         let backend_host = env_or("DTA_BACKEND_HOST", "127.0.0.1");
-        let backend_port = env_or("DTA_BACKEND_PORT", "8420")
+        let backend_port = env_opt("PORT")
+            .unwrap_or_else(|| env_or("DTA_BACKEND_PORT", "8420"))
             .parse::<u16>()
-            .map_err(|e| format!("Invalid DTA_BACKEND_PORT: {e}"))?;
+            .map_err(|e| format!("Invalid DTA_BACKEND_PORT/PORT: {e}"))?;
         let frontend_host = env_or("DTA_FRONTEND_HOST", "127.0.0.1");
         let frontend_port = env_or("DTA_FRONTEND_PORT", "3420");
-        let frontend_origin = format!("http://{frontend_host}:{frontend_port}");
+        let frontend_origin = env_opt("DTA_FRONTEND_ORIGIN")
+            .unwrap_or_else(|| format!("http://{frontend_host}:{frontend_port}"));
 
         let jwt_secret = env_required("DTA_JWT_SECRET")?;
         if jwt_secret.len() < 32 {
@@ -95,6 +98,8 @@ impl AppConfig {
         let query_rate_limit_per_min = env_or("DTA_QUERY_RATE_LIMIT", "60")
             .parse::<u32>()
             .map_err(|e| format!("Invalid DTA_QUERY_RATE_LIMIT: {e}"))?;
+        let cookie_secure = env_or("DTA_COOKIE_SECURE", "false")
+            .eq_ignore_ascii_case("true");
 
         Ok(Self {
             pg_host,
@@ -118,6 +123,7 @@ impl AppConfig {
             self_correction_max_retries,
             login_rate_limit_per_min,
             query_rate_limit_per_min,
+            cookie_secure,
             openai_api_key: env_opt("OPENAI_API_KEY"),
             openai_model: env_opt("OPENAI_MODEL"),
             openai_base_url: env_or("OPENAI_BASE_URL", "https://api.openai.com/v1"),

@@ -1,7 +1,7 @@
 use std::time::Duration;
 
 use axum::{
-    extract::State,
+    extract::{Path, State},
     http::{header, StatusCode},
     response::IntoResponse,
     Json,
@@ -122,6 +122,63 @@ pub async fn list_history(
         .collect();
 
     Ok(Json(items))
+}
+
+pub async fn get_history_detail(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<Uuid>,
+) -> Result<Json<QueryHistoryItem>, AppError> {
+    let is_privileged = matches!(user.role, Role::Administrator | Role::Auditor);
+    let row = if is_privileged {
+        sqlx::query(
+            r#"
+            SELECT id, user_id, question, provider_used, model_used, generated_sql, schema_version,
+                   validation_status, execution_status, execution_duration_ms, rows_returned,
+                   is_truncated, error_message, created_at
+            FROM query_executions
+            WHERE id = $1 AND tenant_id = $2
+            "#,
+        )
+        .bind(id)
+        .bind(user.tenant_id)
+        .fetch_optional(&state.app_pool)
+        .await
+    } else {
+        sqlx::query(
+            r#"
+            SELECT id, user_id, question, provider_used, model_used, generated_sql, schema_version,
+                   validation_status, execution_status, execution_duration_ms, rows_returned,
+                   is_truncated, error_message, created_at
+            FROM query_executions
+            WHERE id = $1 AND tenant_id = $2 AND user_id = $3
+            "#,
+        )
+        .bind(id)
+        .bind(user.tenant_id)
+        .bind(user.user_id)
+        .fetch_optional(&state.app_pool)
+        .await
+    }
+    .map_err(|e| AppError::DatabaseError(e.to_string()))?
+    .ok_or_else(|| AppError::NotFound("Query execution record not found.".to_string()))?;
+
+    Ok(Json(QueryHistoryItem {
+        query_id: row.get("id"),
+        user_id: row.get("user_id"),
+        question: row.get("question"),
+        provider_used: row.get("provider_used"),
+        model_used: row.get("model_used"),
+        generated_sql: row.get("generated_sql"),
+        schema_version: row.get("schema_version"),
+        validation_status: row.get("validation_status"),
+        execution_status: row.get("execution_status"),
+        execution_duration_ms: row.get("execution_duration_ms"),
+        rows_returned: row.get("rows_returned"),
+        is_truncated: row.get("is_truncated"),
+        error_message: row.get("error_message"),
+        created_at: row.get("created_at"),
+    }))
 }
 
 #[derive(Deserialize)]

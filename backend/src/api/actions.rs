@@ -393,6 +393,67 @@ pub async fn delete_rule(
     Ok(Json(json!({"deleted": true, "id": id})))
 }
 
+#[derive(Deserialize)]
+pub struct ToggleRuleRequest {
+    pub is_active: bool,
+}
+
+pub async fn toggle_rule(
+    State(state): State<AppState>,
+    user: AuthUser,
+    Path(id): Path<Uuid>,
+    Json(req): Json<ToggleRuleRequest>,
+) -> Result<Json<ActionRuleDto>, AppError> {
+    require_action_operator(&user)?;
+    let row = sqlx::query(
+        r#"
+        UPDATE action_rules
+        SET is_active = $3
+        WHERE id = $1 AND tenant_id = $2
+        RETURNING id, connection_id, saved_query_id, connector_id, name, description,
+                  sql_text, metric_column, comparator, threshold_value, schedule_interval_secs,
+                  is_active, last_evaluated_at, created_at
+        "#,
+    )
+    .bind(id)
+    .bind(user.tenant_id)
+    .bind(req.is_active)
+    .fetch_optional(&state.app_pool)
+    .await
+    .map_err(|e| AppError::DatabaseError(e.to_string()))?
+    .ok_or_else(|| AppError::NotFound("Rule not found.".to_string()))?;
+
+    record_audit_event(
+        &state.app_pool,
+        user.tenant_id,
+        Some(user.user_id),
+        &user.email,
+        "action_rule_toggle",
+        "action_rule",
+        &id.to_string(),
+        "allowed",
+        json!({"is_active": req.is_active}),
+    )
+    .await;
+
+    Ok(Json(ActionRuleDto {
+        id: row.get("id"),
+        connection_id: row.get("connection_id"),
+        saved_query_id: row.get("saved_query_id"),
+        connector_id: row.get("connector_id"),
+        name: row.get("name"),
+        description: row.get("description"),
+        sql_text: row.get("sql_text"),
+        metric_column: row.get("metric_column"),
+        comparator: row.get("comparator"),
+        threshold_value: row.get("threshold_value"),
+        schedule_interval_secs: row.get("schedule_interval_secs"),
+        is_active: row.get("is_active"),
+        last_evaluated_at: row.get("last_evaluated_at"),
+        created_at: row.get("created_at"),
+    }))
+}
+
 pub async fn list_proposals(
     State(state): State<AppState>,
     user: AuthUser,

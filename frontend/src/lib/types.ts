@@ -47,6 +47,8 @@ export interface OverviewResponse {
   rejected_query_count: number;
   saved_query_count: number;
   dashboard_count: number;
+  pending_action_proposals?: number;
+  active_action_rules?: number;
   active_provider_type: string;
   active_provider_model: string;
   recent_queries: RecentExecutionSummary[];

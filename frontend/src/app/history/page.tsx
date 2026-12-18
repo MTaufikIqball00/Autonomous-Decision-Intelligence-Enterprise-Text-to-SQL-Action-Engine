@@ -1,9 +1,10 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bookmark, History, Play, Trash2 } from "lucide-react";
+import { Bookmark, History, Play, Search, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { CopyButton } from "@/components/CopyButton";
 import { SecurityStateBadge } from "@/components/SecurityStateBadge";
 import { api } from "@/lib/api";
 import type { QueryHistoryItem, SavedQueryDto, VerifiedExecutionStatus } from "@/lib/types";
@@ -11,7 +12,33 @@ import type { QueryHistoryItem, SavedQueryDto, VerifiedExecutionStatus } from "@
 export default function HistoryAndSavedPage() {
   const [history, setHistory] = useState<QueryHistoryItem[]>([]);
   const [saved, setSaved] = useState<SavedQueryDto[]>([]);
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("all");
   const [error, setError] = useState<string | null>(null);
+
+  const filteredSaved = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return saved;
+    return saved.filter(
+      (item) =>
+        item.title.toLowerCase().includes(q) ||
+        item.question.toLowerCase().includes(q) ||
+        item.sql_text.toLowerCase().includes(q)
+    );
+  }, [saved, search]);
+
+  const filteredHistory = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return history.filter((h) => {
+      if (statusFilter !== "all" && h.validation_status !== statusFilter) return false;
+      if (!q) return true;
+      return (
+        h.question.toLowerCase().includes(q) ||
+        h.generated_sql.toLowerCase().includes(q) ||
+        h.query_id.toLowerCase().includes(q)
+      );
+    });
+  }, [history, search, statusFilter]);
 
   async function load() {
     try {
@@ -48,20 +75,44 @@ export default function HistoryAndSavedPage() {
           </div>
         )}
 
+        <div className="bg-white rounded-xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 flex-1 min-w-[220px]">
+            <Search className="h-4 w-4 text-slate-400" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search saved queries, questions, SQL, or query ID..."
+              className="w-full text-sm focus:outline-none"
+            />
+          </div>
+          <select
+            aria-label="Filter by validation status"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            className="px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white text-slate-700"
+          >
+            <option value="all">All validation statuses</option>
+            <option value="validation_passed">validation_passed</option>
+            <option value="validation_rejected">validation_rejected</option>
+            <option value="validation_pending">validation_pending</option>
+          </select>
+        </div>
+
         <section className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
             <Bookmark className="h-4 w-4 text-sky-600" />
             <h2 className="text-sm font-semibold text-slate-900">
-              Saved Queries ({saved.length})
+              Saved Queries ({filteredSaved.length} / {saved.length})
             </h2>
           </div>
-          {saved.length === 0 ? (
+          {filteredSaved.length === 0 ? (
             <div className="p-6 text-sm text-slate-500 text-center">
               No saved queries yet. Save any verified query from the NL-to-SQL Workspace.
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
-              {saved.map((item) => (
+              {filteredSaved.map((item) => (
                 <div key={item.id} className="p-4 space-y-2">
                   <div className="flex items-start justify-between gap-2">
                     <div>
@@ -69,6 +120,7 @@ export default function HistoryAndSavedPage() {
                       <div className="text-xs text-slate-500">{item.question}</div>
                     </div>
                     <div className="flex items-center gap-2">
+                      <CopyButton text={item.sql_text} label="Copy SQL" copiedLabel="Copied" />
                       <Link
                         href={`/query?q=${encodeURIComponent(item.question)}&sql=${encodeURIComponent(item.sql_text)}`}
                         className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-medium bg-sky-50 text-sky-700 border border-sky-200 hover:bg-sky-100"
@@ -99,20 +151,23 @@ export default function HistoryAndSavedPage() {
           <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
             <History className="h-4 w-4 text-sky-600" />
             <h2 className="text-sm font-semibold text-slate-900">
-              Execution History ({history.length})
+              Execution History ({filteredHistory.length} / {history.length})
             </h2>
           </div>
-          {history.length === 0 ? (
+          {filteredHistory.length === 0 ? (
             <div className="p-6 text-sm text-slate-500 text-center">
               No query executions recorded yet.
             </div>
           ) : (
             <div className="divide-y divide-slate-100">
-              {history.map((h) => (
+              {filteredHistory.map((h) => (
                 <div key={h.query_id} className="p-4 space-y-2">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="text-sm font-medium text-slate-900">{h.question}</div>
                     <div className="flex items-center gap-2">
+                      {h.generated_sql && (
+                        <CopyButton text={h.generated_sql} label="Copy SQL" copiedLabel="Copied" />
+                      )}
                       <Link
                         href={`/query?q=${encodeURIComponent(h.question)}${
                           h.generated_sql ? `&sql=${encodeURIComponent(h.generated_sql)}` : ""

@@ -22,7 +22,7 @@ import type {
 } from "./types";
 
 const API_BASE =
-  process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8420";
+  process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:8420";
 
 const USER_KEY = "dta_auth_user";
 
@@ -127,6 +127,8 @@ export const api = {
       body: JSON.stringify({ sql, question, requested_row_limit, connection_id }),
     }),
   queryHistory: () => apiRequest<QueryHistoryItem[]>("/queries/history"),
+  queryHistoryDetail: (id: string) =>
+    apiRequest<QueryHistoryItem>(`/queries/history/${id}`),
   exportCsv: async (query_id: string): Promise<string> => {
     const res = await fetch(`${API_BASE}/api/v1/queries/export`, {
       method: "POST",
@@ -255,6 +257,11 @@ export const api = {
     }),
   deleteActionRule: (id: string) =>
     apiRequest(`/actions/rules/${id}`, { method: "DELETE" }),
+  toggleActionRule: (id: string, is_active: boolean) =>
+    apiRequest<ActionRuleDto>(`/actions/rules/${id}/toggle`, {
+      method: "PUT",
+      body: JSON.stringify({ is_active }),
+    }),
   actionProposals: () => apiRequest<ActionProposalDto[]>("/actions/proposals"),
   createActionProposal: (payload: {
     source_query_id: string;

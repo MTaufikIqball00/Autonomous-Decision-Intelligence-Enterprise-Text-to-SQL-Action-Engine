@@ -2,6 +2,7 @@
 
 import React from "react";
 import { CheckCircle2, ShieldAlert, ShieldCheck, XCircle, Wrench } from "lucide-react";
+import { CopyButton } from "@/components/CopyButton";
 import type { CorrectionAttemptRecord, ValidationReport } from "@/lib/types";
 
 export function SqlPreviewPanel({
@@ -33,9 +34,14 @@ export function SqlPreviewPanel({
           </h2>
         </div>
         {validationReport && (
-          <span className="text-xs font-mono-tabular text-slate-500">
-            Row cap: {validationReport.applied_row_limit}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="px-2 py-0.5 rounded-full text-[11px] font-mono-tabular bg-white border border-slate-200 text-slate-600">
+              {validationReport.checks.filter((c) => c.passed).length}/{validationReport.checks.length} checks passed
+            </span>
+            <span className="text-xs font-mono-tabular text-slate-500">
+              Row cap: {validationReport.applied_row_limit}
+            </span>
+          </div>
         )}
       </div>
 
@@ -56,8 +62,11 @@ export function SqlPreviewPanel({
 
         {generatedSql && (
           <div>
-            <div className="text-[11px] uppercase tracking-wider font-semibold text-slate-500 mb-1.5">
-              Generated PostgreSQL Query
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <div className="text-[11px] uppercase tracking-wider font-semibold text-slate-500">
+                Generated PostgreSQL Query
+              </div>
+              <CopyButton text={generatedSql} label="Copy SQL" copiedLabel="SQL Copied" />
             </div>
             <pre className="p-3.5 rounded-lg bg-slate-950 text-sky-100 text-xs font-mono-tabular overflow-x-auto leading-relaxed">
               <code>{generatedSql}</code>
@@ -117,6 +126,21 @@ export function SqlPreviewPanel({
                   {validationReport.referenced_functions.join(", ") || "None"}
                 </span>
               </div>
+              {validationReport.referenced_columns.length > 0 && (
+                <div>
+                  <span className="text-slate-500">Columns:</span>
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {validationReport.referenced_columns.slice(0, 12).map((col) => (
+                      <span
+                        key={col}
+                        className="px-1.5 py-0.5 rounded bg-slate-100 border border-slate-200 font-mono-tabular text-[10px] text-slate-700"
+                      >
+                        {col}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
               {appliedFilters.length > 0 && (
                 <div>
                   <span className="text-slate-500">Applied Filters:</span>

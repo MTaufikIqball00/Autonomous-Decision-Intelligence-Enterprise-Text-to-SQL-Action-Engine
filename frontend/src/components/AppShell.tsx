@@ -12,10 +12,13 @@ import {
   LogOut,
   Menu,
   MessageSquareText,
+  Search,
   ShieldCheck,
   ShieldAlert,
   X,
 } from "lucide-react";
+import { CommandPalette } from "@/components/CommandPalette";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import { api, clearAuthSession, getStoredUser } from "@/lib/api";
 import type { UserProfile } from "@/lib/types";
 
@@ -43,6 +46,18 @@ export function AppShell({
   const router = useRouter();
   const [user, setUser] = useState<UserProfile | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setCmdOpen((v) => !v);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
 
   useEffect(() => {
     const stored = getStoredUser();
@@ -210,6 +225,19 @@ export function AppShell({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setCmdOpen(true)}
+              aria-label="Open quick navigation"
+              className="hidden md:inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer"
+            >
+              <Search className="h-3.5 w-3.5 text-slate-500" />
+              <span>Jump to...</span>
+              <kbd className="px-1.5 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-mono-tabular text-slate-500">
+                Ctrl K
+              </kbd>
+            </button>
+            <ThemeToggle />
             <span className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200">
               <ShieldCheck className="h-3.5 w-3.5" />
               AST + Read-Only PG
@@ -223,10 +251,11 @@ export function AppShell({
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-4 sm:p-6 max-w-7xl w-full mx-auto bg-grid-subtle">
           {children}
         </main>
       </div>
+      <CommandPalette open={cmdOpen} onClose={() => setCmdOpen(false)} />
     </div>
   );
 }

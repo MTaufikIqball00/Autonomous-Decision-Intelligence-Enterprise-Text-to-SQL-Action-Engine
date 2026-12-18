@@ -140,8 +140,9 @@ pub async fn login(
     };
 
     let mut headers = HeaderMap::new();
+    let secure_flag = if state.config.cookie_secure { "; Secure" } else { "" };
     let cookie_val = format!(
-        "dta_session={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200"
+        "dta_session={token}; HttpOnly; SameSite=Lax; Path=/; Max-Age=43200{secure_flag}"
     );
     if let Ok(hv) = HeaderValue::from_str(&cookie_val) {
         headers.insert(header::SET_COOKIE, hv);

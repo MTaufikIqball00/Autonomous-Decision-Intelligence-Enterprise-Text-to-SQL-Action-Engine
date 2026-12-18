@@ -12,6 +12,7 @@ export default function SchemaExplorerPage() {
   const [connectionId, setConnectionId] = useState<string>("");
   const [catalog, setCatalog] = useState<SchemaCatalog | null>(null);
   const [search, setSearch] = useState("");
+  const [selectedSchema, setSelectedSchema] = useState<string>("all");
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -88,8 +89,13 @@ export default function SchemaExplorerPage() {
     }
   }
 
+  const schemaNames = Array.from(
+    new Set((catalog?.tables || []).map((t) => t.schema))
+  ).sort();
+
   const filteredTables =
     catalog?.tables.filter((t) => {
+      if (selectedSchema !== "all" && t.schema !== selectedSchema) return false;
       const q = search.trim().toLowerCase();
       if (!q) return true;
       return (
@@ -168,6 +174,43 @@ export default function SchemaExplorerPage() {
 
         {catalog && (
           <>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setSelectedSchema("all")}
+                  className={`px-3 py-1 rounded-full text-xs font-medium border cursor-pointer ${
+                    selectedSchema === "all"
+                      ? "bg-sky-600 text-white border-sky-600"
+                      : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                  }`}
+                >
+                  All schemas ({catalog.tables.length})
+                </button>
+                {schemaNames.map((sName) => {
+                  const cnt = catalog.tables.filter((t) => t.schema === sName).length;
+                  return (
+                    <button
+                      key={sName}
+                      type="button"
+                      onClick={() => setSelectedSchema(sName)}
+                      className={`px-3 py-1 rounded-full text-xs font-mono-tabular font-medium border cursor-pointer ${
+                        selectedSchema === sName
+                          ? "bg-sky-600 text-white border-sky-600"
+                          : "bg-white text-slate-700 border-slate-200 hover:bg-slate-100"
+                      }`}
+                    >
+                      {sName} ({cnt})
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="text-xs font-mono-tabular text-slate-500">
+                Showing {filteredTables.length} table(s) ·{" "}
+                {filteredTables.reduce((acc, t) => acc + t.columns.length, 0)} column(s)
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {filteredTables.map((t) => (
                 <div

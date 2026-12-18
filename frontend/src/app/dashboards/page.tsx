@@ -1,8 +1,8 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { LayoutDashboard, Play, RefreshCw, Trash2 } from "lucide-react";
+import { LayoutDashboard, Play, RefreshCw, Search, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { ChartRenderer } from "@/components/ChartRenderer";
 import { ResultTable } from "@/components/ResultTable";
@@ -43,9 +43,23 @@ function resolveWidgetChartSpec(w: DashboardWidget): ChartRecommendation | null 
 
 export default function DashboardsPage() {
   const [dashboards, setDashboards] = useState<DashboardDto[]>([]);
+  const [search, setSearch] = useState("");
+  const [gridCols, setGridCols] = useState<1 | 2>(1);
   const [refreshingId, setRefreshingId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const filteredDashboards = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return dashboards;
+    return dashboards.filter(
+      (d) =>
+        d.title.toLowerCase().includes(q) ||
+        d.description.toLowerCase().includes(q) ||
+        (Array.isArray(d.widgets) &&
+          d.widgets.some((w) => w.title?.toLowerCase().includes(q)))
+    );
+  }, [dashboards, search]);
 
   useEffect(() => {
     api
@@ -98,13 +112,53 @@ export default function DashboardsPage() {
           </div>
         )}
 
-        {dashboards.length === 0 ? (
+        {dashboards.length > 0 && (
+          <div className="bg-white rounded-xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 flex-1 min-w-[220px]">
+              <Search className="h-4 w-4 text-slate-400" />
+              <input
+                type="text"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Filter dashboards or widgets by title..."
+                className="w-full text-sm focus:outline-none"
+              />
+            </div>
+            <div className="flex items-center gap-1.5 text-xs">
+              <span className="text-slate-500">Layout:</span>
+              <button
+                type="button"
+                onClick={() => setGridCols(1)}
+                className={`px-2.5 py-1 rounded-md border cursor-pointer ${
+                  gridCols === 1
+                    ? "bg-sky-600 text-white border-sky-600"
+                    : "bg-white text-slate-700 border-slate-200"
+                }`}
+              >
+                Stacked
+              </button>
+              <button
+                type="button"
+                onClick={() => setGridCols(2)}
+                className={`px-2.5 py-1 rounded-md border cursor-pointer ${
+                  gridCols === 2
+                    ? "bg-sky-600 text-white border-sky-600"
+                    : "bg-white text-slate-700 border-slate-200"
+                }`}
+              >
+                2-Column Grid
+              </button>
+            </div>
+          </div>
+        )}
+
+        {filteredDashboards.length === 0 ? (
           <div className="bg-white rounded-xl border border-slate-200 p-8 text-center text-sm text-slate-500">
-            No dashboards created yet. Run a query in the NL-to-SQL Workspace and click{" "}
+            No dashboards matched. Run a query in the NL-to-SQL Workspace and click{" "}
             <strong>Pin to Dashboard</strong>.
           </div>
         ) : (
-          dashboards.map((d) => (
+          filteredDashboards.map((d) => (
             <div key={d.id} className="bg-white rounded-xl border border-slate-200 overflow-hidden">
               <div className="px-4 py-3 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
@@ -138,7 +192,13 @@ export default function DashboardsPage() {
                   </button>
                 </div>
               </div>
-              <div className="p-4 space-y-6">
+              <div
+                className={
+                  gridCols === 2
+                    ? "p-4 grid grid-cols-1 xl:grid-cols-2 gap-6"
+                    : "p-4 space-y-6"
+                }
+              >
                 {(Array.isArray(d.widgets) ? d.widgets : []).map((w, idx) => {
                   const chartSpec = resolveWidgetChartSpec(w);
                   return (
